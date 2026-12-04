@@ -61,11 +61,72 @@ html, body {
 
 /* Gold rule under the header echoes the bar in the logo. */
 .dashboard-header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 1.5vw;
   padding-bottom: 1vh;
   border-bottom: 0.4vh solid var(--brand-gold);
+}
+
+/* "Punch In" button, centered in the header (PUNCH_CLOCK_ENABLED). Sits
+   above the punch backdrop so it can be clicked again to restart the
+   countdown. */
+.punch-button {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 0.5vh);
+  transform: translate(-50%, -50%);
+  z-index: 11;
+  font: inherit;
+  font-size: 1.8vh;
+  font-weight: 600;
+  color: var(--on-fill);
+  background: var(--brand-gold);
+  border: none;
+  border-radius: 999px;
+  padding: 0.8vh 1.6vw;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.punch-button:hover {
+  filter: brightness(1.1);
+}
+
+.punch-button[hidden] {
+  display: none;
+}
+
+/* Dims the dashboard while the punch clock window is open; a click closes it. */
+.punch-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8vh;
+  background: rgba(0, 16, 40, 0.75);
+  cursor: pointer;
+}
+
+.punch-backdrop[hidden] {
+  display: none;
+}
+
+.punch-backdrop-text {
+  text-align: center;
+  font-size: 2.4vh;
+  font-weight: 600;
+  color: var(--white);
+}
+
+.punch-backdrop-hint {
+  margin-top: 0.6vh;
+  font-size: 1.6vh;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 /* "Calendar sync: dry run" tag, next to the last-updated time. */

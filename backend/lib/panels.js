@@ -57,4 +57,12 @@ module.exports = {
       attendees: setting(['CALENDAR_PANEL_ATTENDEES_FIELD'], ''),
     },
   },
+
+  // A "Punch In" button in the header that opens the time clock's kiosk page
+  // in a small window. Off unless PUNCH_CLOCK_ENABLED=yes and PUNCH_CLOCK_URL
+  // is set (the URL is kept out of the repo, in .env only).
+  punchClock: {
+    enabled: /^(yes|y|true|on|1)$/i.test(setting(['PUNCH_CLOCK_ENABLED'], 'no')),
+    url: setting(['PUNCH_CLOCK_URL'], ''),
+  },
 };

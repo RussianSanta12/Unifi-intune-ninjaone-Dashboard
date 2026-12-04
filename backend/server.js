@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const aggregator = require('./aggregator');
 const ninjaWebAuth = require('./lib/ninjaWebAuth');
+const panels = require('./lib/panels');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -10,8 +11,10 @@ const PORT = process.env.PORT || 3000;
 // dashboard is just "run the backend" — no separate frontend server needed.
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
+// punchClock is left out when it's turned off, so the page shows no button.
 app.get('/api/stats', (req, res) => {
-  res.json(aggregator.getCache());
+  const { enabled, url } = panels.punchClock;
+  res.json({ ...aggregator.getCache(), ...(enabled && url ? { punchClock: { url } } : {}) });
 });
 
 app.get('/api/health', (req, res) => {

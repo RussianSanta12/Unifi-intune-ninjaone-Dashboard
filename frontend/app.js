@@ -489,11 +489,101 @@ function renderSyncAlert(sync) {
   mode.hidden = !dryRun;
 }
 
+// --- Punch clock ---
+// The time clock's kiosk page won't load inside another site (Paycor sends
+// X-Frame-Options: SAMEORIGIN), so the button opens it in a small window
+// over the dimmed dashboard. Clicking the dim area, or the countdown running
+// out, closes the window so the next person doesn't see a typed badge
+// number. The window is cross-origin, so the page can't tell when someone
+// punches or types; the button restarts the countdown.
+
+const PUNCH_WINDOW_WIDTH = 420;
+const PUNCH_WINDOW_HEIGHT = 560;
+const PUNCH_OPEN_SECONDS = 90;
+
+let punchUrl = null;
+let punchWindow = null;
+let punchTimer = null;
+let punchSecondsLeft = 0;
+
+// Called each refresh with /api/stats' punchClock (absent when turned off).
+function setupPunchClock(punchClock) {
+  const button = document.getElementById('punch-button');
+  if (!button) return;
+  const url = punchClock ? punchClock.url : null;
+  if (url === punchUrl) return;
+  punchUrl = url;
+  button.hidden = !url;
+  if (!url) {
+    closePunchClock();
+    return;
+  }
+  // Open the connection to the time clock now so the window loads quickly.
+  // (Its page itself can't be fetched ahead: it's sent no-store.)
+  let preconnect = document.getElementById('punch-preconnect');
+  if (!preconnect) {
+    preconnect = document.createElement('link');
+    preconnect.id = 'punch-preconnect';
+    preconnect.rel = 'preconnect';
+    document.head.appendChild(preconnect);
+  }
+  preconnect.href = new URL(url).origin;
+}
+
+function openPunchClock() {
+  if (!punchUrl) return;
+  if (!punchWindow || punchWindow.closed) {
+    const left = Math.round(window.screenX + (window.outerWidth - PUNCH_WINDOW_WIDTH) / 2);
+    const top = Math.round(window.screenY + (window.outerHeight - PUNCH_WINDOW_HEIGHT) / 2);
+    punchWindow = window.open(
+      punchUrl,
+      'punch-clock',
+      `popup=yes,width=${PUNCH_WINDOW_WIDTH},height=${PUNCH_WINDOW_HEIGHT},left=${left},top=${top}`
+    );
+    if (!punchWindow) {
+      console.error('Punch clock window was blocked; allow pop-ups for this page.');
+      return;
+    }
+  }
+  punchWindow.focus();
+  document.getElementById('punch-backdrop').hidden = false;
+  punchSecondsLeft = PUNCH_OPEN_SECONDS;
+  tickPunchClock();
+  clearInterval(punchTimer);
+  punchTimer = setInterval(tickPunchClock, 1000);
+}
+
+// Once a second: count down, and drop the dim area if the window was closed
+// some other way (its own close button).
+function tickPunchClock() {
+  if (!punchWindow || punchWindow.closed || punchSecondsLeft <= 0) {
+    closePunchClock();
+    return;
+  }
+  const minutes = Math.floor(punchSecondsLeft / 60);
+  const seconds = String(punchSecondsLeft % 60).padStart(2, '0');
+  setText('punch-countdown', `${minutes}:${seconds}`);
+  punchSecondsLeft -= 1;
+}
+
+function closePunchClock() {
+  clearInterval(punchTimer);
+  punchTimer = null;
+  if (punchWindow && !punchWindow.closed) punchWindow.close();
+  punchWindow = null;
+  const backdrop = document.getElementById('punch-backdrop');
+  if (backdrop) backdrop.hidden = true;
+}
+
+document.getElementById('punch-button')?.addEventListener('click', openPunchClock);
+document.getElementById('punch-backdrop')?.addEventListener('click', closePunchClock);
+
 async function refresh() {
   try {
     const res = await fetch('/api/stats');
     const data = await res.json();
 
+    setupPunchClock(data.punchClock);
     calendarSyncEnabled = Boolean(data.calendarSync);
     renderTickets(data.tickets);
     renderSyncAlert(data.calendarSync);

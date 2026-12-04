@@ -10,9 +10,18 @@
     <header class="dashboard-header">
       <img src="logo/logo.png" alt="Logo" class="logo" onerror="this.style.display='none'">
       <h1 id="dashboard-title">Tickets Dashboard</h1>
+      <!-- Shown when PUNCH_CLOCK_ENABLED=yes (see setupPunchClock in app.js). -->
+      <button type="button" id="punch-button" class="punch-button" hidden>&#9201; Punch In</button>
       <span id="sync-mode" class="sync-mode" hidden></span>
       <span id="last-updated" class="last-updated">Loading…</span>
     </header>
+
+    <div id="punch-backdrop" class="punch-backdrop" hidden>
+      <div class="punch-backdrop-text">
+        <div>Punch clock is open</div>
+        <div class="punch-backdrop-hint">Click anywhere to close &middot; closes in <span id="punch-countdown"></span></div>
+      </div>
+    </div>
 
     <!-- Calendar sync problems (see renderSyncAlert in app.js) -->
     <div id="sync-alert" class="sync-alert" role="alert" hidden></div>
